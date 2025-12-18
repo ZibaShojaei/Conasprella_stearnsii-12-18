@@ -728,62 +728,7 @@ points(coords[,1], coords[,2], pch = 16, col = "#7B2CBF", cex = 0.7)
 points(coords[,1], coords[,2], pch = 1,  col = "black", cex = 0.7, lwd = 0.8)
 
 
-
-##### Presence–absence map (binary raster) + simple basemap + presence points
-
-library(terra)
-library(sf)
-library(dplyr)
-library(readr)
-
-# 1) read binary presence–absence raster (0/1)
-r_pa <- rast("xgb_presence_absence_thr_0.096.tif")
-r_pa_wgs <- terra::project(r_pa, "EPSG:4326", method = "near")
-
-# 2) Florida outline (basemap)
-fl_outline <- st_read("Detailed_Florida_State_Boundary.shp") %>%
-  st_make_valid() %>%
-  st_transform(4326)
-
-# mask land (keep water only)
-r_pa_wgs <- terra::mask(r_pa_wgs, terra::vect(fl_outline), inverse = TRUE)
-
-# 3) presence points from your CSV (cone_pa == 1)
-DATA <- readr::read_csv("Conasprella_stearnsii_1995-2023_oysterD_no2009.csv", na = c("NULL","","NA"))
-pres_sf <- DATA %>%
-  filter(cone_pa == 1, !is.na(Longitude), !is.na(Latitude)) %>%
-  st_as_sf(coords = c("Longitude", "Latitude"), crs = 4326)
-
-# 4) plot
-par(bg = "lightblue")  # water background
-
-plot(
-  r_pa_wgs,
-  col = c("gray70", "red"),  # 0=absence, 1=presence
-  legend = FALSE,
-  axes = TRUE,
-  main = "Presence–absence map (threshold = 0.096)"
-)
-
-# coastline
-plot(st_geometry(fl_outline), add = TRUE, border = "turquoise3", lwd = 0.8)
-
-# presence points (observed)
-plot(st_geometry(pres_sf), add = TRUE, pch = 20, cex = 0.6)
-
-# legend (no 0/1)
-legend(
-  "topright",
-  legend = c("Absence", "Presence", "Observed presence points"),
-  fill   = c("gray70", "red", NA),
-  border = c(NA, NA, NA),
-  pch    = c(NA, NA, 20),
-  pt.cex = c(NA, NA, 0.9),
-  bty    = "n"
-)
-
-
-#####################threshold
+#####################threshold########################
 
 # TSS threshold = threshold that maximizes sensitivity + specificity
 # eval_tbl already has: truth cone_pa and prob column .pred_1
